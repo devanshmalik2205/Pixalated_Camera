@@ -600,7 +600,8 @@
         });
 
         // --- CUSTOM AD-FREE BACKEND INTEGRATION ---
-        // Replace this with your actual Render URL!
+        // ⚠️ CRITICAL: Replace this with your actual Render URL!
+        // Example: "https://pixel-booth-backend.onrender.com"
         const BACKEND_URL = "https://your-custom-backend.onrender.com"; 
 
         snapshotBtn.addEventListener('click', () => {
@@ -608,22 +609,42 @@
             flashOverlay.style.opacity = '1';
             setTimeout(() => { flashOverlay.style.opacity = '0'; }, 100);
 
+            // 1. Check if the user forgot to change the placeholder URL
+            if (BACKEND_URL.includes("your-custom-backend")) {
+                alert("⚠️ SETUP REQUIRED: You need to replace the BACKEND_URL in the HTML code with your actual live Render.com server URL!");
+                return;
+            }
+
             // Show the Modal immediately in Loading State
             qrPhotoPreview.src = outputCanvas.toDataURL('image/jpeg', 0.5);
             qrcodeContainer.innerHTML = '';
             qrLoadingState.style.display = 'flex';
             qrModal.classList.add('modal-active');
+            
+            // Render Free Tier goes to sleep. Warn the user if it's taking a long time.
+            const statusText = document.querySelector('#qr-loading-state p');
+            statusText.innerText = "Generating your retro link";
+            const wakeTimer = setTimeout(() => {
+                statusText.innerHTML = "Waking up cloud server...<br><span class='text-xs'>(Takes ~30s for the first photo)</span>";
+            }, 4000);
 
             // Get optimized JPG Base64
             const dataUrl = outputCanvas.toDataURL('image/jpeg', 0.85);
 
+            // Clean trailing slash if accidentally added
+            const cleanBackendUrl = BACKEND_URL.replace(/\/$/, "");
+
             // Send to your Render server
-            fetch(`${BACKEND_URL}/upload`, {
+            fetch(`${cleanBackendUrl}/upload`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ image: dataUrl })
             })
-            .then(res => res.json())
+            .then(res => {
+                clearTimeout(wakeTimer);
+                if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+                return res.json();
+            })
             .then(data => {
                 qrLoadingState.style.display = 'none';
                 
@@ -639,10 +660,13 @@
                         correctLevel : QRCode.CorrectLevel.L
                     });
                 } else {
-                    throw new Error("Upload failed");
+                    throw new Error("Upload failed to return ID");
                 }
             })
             .catch(err => {
+                clearTimeout(wakeTimer);
+                console.error(err);
+                
                 // OFFLINE FALLBACK
                 qrLoadingState.style.display = 'none';
                 new QRCode(qrcodeContainer, {
@@ -681,6 +705,7 @@
         });
 
         const initApp = async () => {
+            const cleanBackendUrl = BACKEND_URL.replace(/\/$/, "");
             const urlParams = new URLSearchParams(window.location.search);
             const photoId = urlParams.get('img');
 
@@ -694,7 +719,7 @@
                 const viewerImg = document.getElementById('viewer-img');
                 
                 // Fetch directly from your clean Render API!
-                const imageUrl = `${BACKEND_URL}/image/${photoId}`;
+                const imageUrl = `${cleanBackendUrl}/image/${photoId}`;
                 viewerImg.src = imageUrl;
                 
                 viewerImg.onload = () => {
