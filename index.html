@@ -182,8 +182,8 @@
              </div>
              
              <!-- Bottom bar (Filter Ball & Snap) -->
-             <!-- Fixed absolute positioning so browser UI bars cannot cut off buttons -->
-             <div class="absolute bottom-8 left-0 right-0 flex justify-between items-end pointer-events-auto px-6 md:px-10 pb-[env(safe-area-inset-bottom)] z-40 bg-gradient-to-t from-black via-black/60 to-transparent">
+             <!-- FIX: Changed from flex layout to strict absolute positioning at the bottom edge -->
+             <div class="absolute bottom-0 left-0 right-0 flex justify-between items-end pointer-events-auto px-6 md:px-10 pb-8 md:pb-12 pt-32 bg-gradient-to-t from-black via-black/80 to-transparent">
                  <!-- Filter Button -->
                  <button id="filterBtn" class="pixel-btn pixel-border bg-purple-600 text-white rounded-full w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 flex items-center justify-center text-xl md:text-3xl shadow-[4px_4px_0_0_#000] z-40">
                      <i class="fas fa-magic"></i>
@@ -250,7 +250,9 @@
                     <p class="text-sm text-gray-400 mt-2">Generating your retro link</p>
                 </div>
 
-                <h2 class="text-xl sm:text-2xl md:text-3xl text-white font-bold mb-4">YOUR RETRO SNAP</h2>
+                <!-- ADDED: SATA Logo for Advertising -->
+                <img src="transparent bg.png" alt="SATA Logo" class="h-12 md:h-16 mb-2 object-contain filter drop-shadow-[2px_2px_0_#fff]">
+                <h2 class="text-lg sm:text-xl md:text-2xl text-white font-bold mb-4">YOUR RETRO SNAP</h2>
                 
                 <div class="flex gap-4 items-center justify-center mb-6 w-full h-32 sm:h-40 md:h-48">
                     <!-- Photo Preview -->
@@ -278,8 +280,9 @@
         <!-- Background decorative elements -->
         <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#c026d3 1px, transparent 1px); background-size: 20px 20px;"></div>
         
-        <h1 class="text-4xl text-white font-bold tracking-widest mb-2 z-10" style="text-shadow: 3px 3px 0 #c026d3, -2px -2px 0 #3b82f6;">PIXEL CAM</h1>
-        <p class="text-gray-400 text-sm mb-6 z-10">Your photo is ready!</p>
+        <!-- ADDED: SATA Logo Header -->
+        <img src="transparent bg.png" alt="SATA Logo" class="h-16 md:h-20 mb-4 z-10 object-contain filter drop-shadow-[2px_2px_0_#c026d3]">
+        <p class="text-gray-400 text-sm mb-6 z-10 font-bold tracking-widest">BOOTH PHOTO READY</p>
         
         <div class="relative max-w-sm w-full mb-8 pixel-border bg-black z-10 shadow-[8px_8px_0_0_#000]">
             <img id="viewer-img" src="" class="w-full h-auto pixelated-img block" alt="Your Retro Photo">
@@ -735,15 +738,68 @@
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> SAVING...';
                     
                     try {
-                        // Force a direct download via a Blob so it doesn't open in a new tab
+                        // 1. Fetch the image as a Blob
                         const response = await fetch(imageUrl);
                         if (!response.ok) throw new Error("Image expired");
                         const blob = await response.blob();
-                        const blobUrl = URL.createObjectURL(blob);
                         
-                        fallbackDownload(blobUrl);
-                        URL.revokeObjectURL(blobUrl);
+                        // 2. Create an Image object from the Blob
+                        const userImg = new Image();
+                        userImg.src = URL.createObjectURL(blob);
                         
+                        await new Promise(resolve => userImg.onload = resolve);
+                        
+                        // 3. Load the SATA Logo
+                        const logoImg = new Image();
+                        logoImg.src = "transparent bg.png";
+                        
+                        // We use a promise to ensure the logo loads before we try to draw it,
+                        // but if it fails (e.g. CORS or missing file), we just download without it.
+                        try {
+                            await new Promise((resolve, reject) => {
+                                logoImg.onload = resolve;
+                                logoImg.onerror = reject;
+                            });
+                            
+                            // 4. Draw the user photo to a temporary canvas
+                            const finalCanvas = document.createElement('canvas');
+                            finalCanvas.width = userImg.width;
+                            finalCanvas.height = userImg.height;
+                            const fCtx = finalCanvas.getContext('2d');
+                            fCtx.drawImage(userImg, 0, 0);
+                            
+                            // 5. Draw the SATA logo in the bottom right corner (watermark)
+                            // Scale logo to be roughly 20% of the image width
+                            const logoScale = (userImg.width * 0.20) / logoImg.width;
+                            const finalLogoW = logoImg.width * logoScale;
+                            const finalLogoH = logoImg.height * logoScale;
+                            
+                            // Calculate position (bottom right with 5% padding)
+                            const paddingX = userImg.width * 0.05;
+                            const paddingY = userImg.height * 0.05;
+                            const logoX = userImg.width - finalLogoW - paddingX;
+                            const logoY = userImg.height - finalLogoH - paddingY;
+                            
+                            // Add a subtle drop shadow to the logo so it pops on all backgrounds
+                            fCtx.shadowColor = "rgba(0,0,0,0.8)";
+                            fCtx.shadowBlur = 10;
+                            fCtx.shadowOffsetX = 4;
+                            fCtx.shadowOffsetY = 4;
+                            
+                            fCtx.drawImage(logoImg, logoX, logoY, finalLogoW, finalLogoH);
+                            
+                            // Reset shadow just in case
+                            fCtx.shadowColor = "transparent";
+                            
+                            // Download the watermarked version
+                            fallbackDownload(finalCanvas.toDataURL('image/jpeg', 0.95));
+
+                        } catch (logoErr) {
+                            // If logo fails to load, fallback to standard download
+                            fallbackDownload(userImg.src);
+                        }
+                        
+                        URL.revokeObjectURL(userImg.src);
                         btn.innerHTML = '<i class="fas fa-check"></i> SAVED!';
                     } catch(e) {
                         btn.innerHTML = 'EXPIRED!';
