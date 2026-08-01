@@ -182,8 +182,8 @@
              </div>
              
              <!-- Bottom bar (Filter Ball & Snap) -->
-             <!-- Added pb-10 and mb-6 to push elements far up from the very bottom edge on mobile -->
-             <div class="flex justify-between items-end pointer-events-auto p-4 md:p-8 pb-10 sm:pb-12 mb-6 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+             <!-- Fixed absolute positioning so browser UI bars cannot cut off buttons -->
+             <div class="absolute bottom-8 left-0 right-0 flex justify-between items-end pointer-events-auto px-6 md:px-10 pb-[env(safe-area-inset-bottom)] z-40 bg-gradient-to-t from-black via-black/60 to-transparent">
                  <!-- Filter Button -->
                  <button id="filterBtn" class="pixel-btn pixel-border bg-purple-600 text-white rounded-full w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 flex items-center justify-center text-xl md:text-3xl shadow-[4px_4px_0_0_#000] z-40">
                      <i class="fas fa-magic"></i>
@@ -202,12 +202,12 @@
         </div>
 
         <!-- RIGHT SIDEBAR (Palettes) -->
-        <div id="paletteSidebar" class="panel absolute right-4 bottom-[120px] md:bottom-[150px] top-24 w-20 md:w-24 flex flex-col gap-3 overflow-y-auto hide-scrollbar z-30 translate-x-12">
+        <div id="paletteSidebar" class="panel absolute right-4 bottom-36 md:bottom-40 top-24 w-20 md:w-24 flex flex-col gap-3 overflow-y-auto hide-scrollbar z-30 translate-x-12">
             <!-- Buttons injected dynamically -->
         </div>
 
         <!-- BOTTOM BAR (Settings & Creative Toggles) -->
-        <div id="settingsBar" class="panel absolute bottom-[120px] md:bottom-[150px] left-4 right-[6rem] sm:right-[7rem] md:right-36 bg-gray-900/95 backdrop-blur-sm border-2 md:border-4 border-white p-3 sm:p-4 shadow-[6px_6px_0_0_#000] z-30 translate-y-12 flex flex-col gap-4 max-w-2xl rounded-sm">
+        <div id="settingsBar" class="panel absolute bottom-36 md:bottom-40 left-4 right-[6rem] sm:right-[7rem] md:right-36 bg-gray-900/95 backdrop-blur-sm border-2 md:border-4 border-white p-3 sm:p-4 shadow-[6px_6px_0_0_#000] z-30 translate-y-12 flex flex-col gap-4 max-w-2xl rounded-sm">
             
             <div class="flex items-center justify-between">
                 <span class="text-purple-400 font-bold uppercase tracking-wider text-sm md:text-lg">Tweak Engine</span>
@@ -599,68 +599,38 @@
             startCamera();
         });
 
-        // EXPERIMENTAL EPHEMERAL UPLOAD: 
-        // 1. Uses binary Blobs instead of Base64 strings (bypasses firewall ModSecurity rules).
-        // 2. Cascades through 3 completely different ephemeral file APIs.
-        // 3. tmpfiles (1 hr expiry) -> file.io (destroyed immediately on download) -> Cloudinary Demo.
-        async function uploadImageToCloud(blob) {
-            try {
-                // Host 1: Tmpfiles.org - incredibly fast, good CORS, purges after 60 mins
-                try {
-                    const fd = new FormData();
-                    fd.append('file', blob, 'booth.jpg');
-                    const res = await fetch('https://tmpfiles.org/api/v1/upload', { method: 'POST', body: fd });
-                    const json = await res.json();
-                    if (json?.data?.url) return json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-                } catch(e1) { console.log("Host 1 failed"); }
-
-                // Host 2: File.io - strictly ephemeral (purged instantly after 1st view)
-                try {
-                    const fd = new FormData();
-                    fd.append('file', blob, 'booth.jpg');
-                    const res = await fetch('https://file.io/?expires=1d', { method: 'POST', body: fd });
-                    const json = await res.json();
-                    if (json?.link) return json.link;
-                } catch(e2) { console.log("Host 2 failed"); }
-                
-                // Host 3: Cloudinary Demo - Enterprise infrastructure fallback
-                try {
-                    const fd = new FormData();
-                    fd.append('file', blob, 'booth.jpg');
-                    fd.append('upload_preset', 'demo');
-                    const res = await fetch('https://api.cloudinary.com/v1_1/demo/image/upload', { method: 'POST', body: fd });
-                    const json = await res.json();
-                    if (json?.secure_url) return json.secure_url;
-                } catch(e3) { console.log("Host 3 failed"); }
-
-                return null;
-            } catch (e) {
-                return null;
-            }
-        }
+        // --- CUSTOM AD-FREE BACKEND INTEGRATION ---
+        // Replace this with your actual Render URL!
+        const BACKEND_URL = "https://your-custom-backend.onrender.com"; 
 
         snapshotBtn.addEventListener('click', () => {
             // Flash Effect
             flashOverlay.style.opacity = '1';
             setTimeout(() => { flashOverlay.style.opacity = '0'; }, 100);
 
-            // Show the Modal immediately in Loading State (using a low-res fast preview)
+            // Show the Modal immediately in Loading State
             qrPhotoPreview.src = outputCanvas.toDataURL('image/jpeg', 0.5);
             qrcodeContainer.innerHTML = '';
             qrLoadingState.style.display = 'flex';
             qrModal.classList.add('modal-active');
 
-            // CRITICAL FIX: Convert canvas directly to binary Blob. 
-            // Prevents UI freezing on large string conversions and is required by FormData APIs.
-            outputCanvas.toBlob(async (blob) => {
-                // Upload to Cloud!
-                const cloudUrl = await uploadImageToCloud(blob);
-                qrLoadingState.style.display = 'none';
+            // Get optimized JPG Base64
+            const dataUrl = outputCanvas.toDataURL('image/jpeg', 0.85);
 
-                if (cloudUrl && cloudUrl.startsWith('http')) {
-                    // SUCCESS: Generate link to the Viewer Mode
+            // Send to your Render server
+            fetch(`${BACKEND_URL}/upload`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: dataUrl })
+            })
+            .then(res => res.json())
+            .then(data => {
+                qrLoadingState.style.display = 'none';
+                
+                if (data && data.id) {
+                    // SUCCESS: Generate link to the Viewer Mode with the photo ID
                     const shareUrl = new URL(window.location.href);
-                    shareUrl.searchParams.set('img', encodeURIComponent(cloudUrl));
+                    shareUrl.searchParams.set('img', data.id);
 
                     new QRCode(qrcodeContainer, {
                         text: shareUrl.toString(),
@@ -669,23 +639,26 @@
                         correctLevel : QRCode.CorrectLevel.L
                     });
                 } else {
-                    // FAILED: Offline Mode Fallback
-                    new QRCode(qrcodeContainer, {
-                        text: window.location.href, // Just point to app if offline
-                        width: 120, height: 120,
-                        colorDark : "#000000", colorLight : "#ffffff",
-                        correctLevel : QRCode.CorrectLevel.L
-                    });
-                    
-                    const errDiv = document.createElement('div');
-                    errDiv.className = "text-[10px] text-red-500 font-bold mt-2 leading-tight";
-                    errDiv.innerHTML = "OFFLINE MODE<br>Saving Locally...";
-                    qrcodeContainer.appendChild(errDiv);
-                    
-                    // Fallback to saving the file locally on the tablet
-                    fallbackDownload(URL.createObjectURL(blob));
+                    throw new Error("Upload failed");
                 }
-            }, 'image/jpeg', 0.85); // JPEG 85% is the perfect balance of crispness and tiny file size
+            })
+            .catch(err => {
+                // OFFLINE FALLBACK
+                qrLoadingState.style.display = 'none';
+                new QRCode(qrcodeContainer, {
+                    text: window.location.href, 
+                    width: 120, height: 120,
+                    colorDark : "#000000", colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.L
+                });
+                
+                const errDiv = document.createElement('div');
+                errDiv.className = "text-[10px] text-red-500 font-bold mt-2 leading-tight";
+                errDiv.innerHTML = "SERVER ERROR<br>Saving Locally...";
+                qrcodeContainer.appendChild(errDiv);
+                
+                fallbackDownload(dataUrl);
+            });
         });
 
         function fallbackDownload(dataUrl) {
@@ -709,45 +682,49 @@
 
         const initApp = async () => {
             const urlParams = new URLSearchParams(window.location.search);
-            const rawImgUrl = urlParams.get('img');
+            const photoId = urlParams.get('img');
 
-            if (rawImgUrl) {
+            if (photoId) {
                 // WE ARE IN VIEWER MODE (User scanned the QR Code)
                 document.getElementById('app-container').style.display = 'none';
                 const viewer = document.getElementById('viewer-container');
                 viewer.classList.remove('hidden');
                 viewer.classList.add('flex');
                 
-                const decodedUrl = decodeURIComponent(rawImgUrl);
                 const viewerImg = document.getElementById('viewer-img');
                 
-                // Fetch immediately to support ephemeral "burn-after-reading" URLs (like file.io)
-                try {
-                    const response = await fetch(decodedUrl);
-                    if (!response.ok) throw new Error("Network error");
-                    const blob = await response.blob();
-                    const objectUrl = URL.createObjectURL(blob);
-                    
-                    viewerImg.src = objectUrl;
+                // Fetch directly from your clean Render API!
+                const imageUrl = `${BACKEND_URL}/image/${photoId}`;
+                viewerImg.src = imageUrl;
+                
+                viewerImg.onload = () => {
                     document.getElementById('viewer-loading').style.display = 'none';
+                };
+                viewerImg.onerror = () => {
+                    document.getElementById('viewer-loading').innerHTML = '<div class="text-red-500 font-bold text-center">IMAGE EXPIRED<br><span class="text-xs text-white">Photos delete after 15 mins</span></div>';
+                };
+                
+                document.getElementById('downloadBtn').onclick = async () => {
+                    const btn = document.getElementById('downloadBtn');
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> SAVING...';
                     
-                    document.getElementById('downloadBtn').onclick = () => {
-                        const btn = document.getElementById('downloadBtn');
-                        const originalText = btn.innerHTML;
+                    try {
+                        // Force a direct download via a Blob so it doesn't open in a new tab
+                        const response = await fetch(imageUrl);
+                        if (!response.ok) throw new Error("Image expired");
+                        const blob = await response.blob();
+                        const blobUrl = URL.createObjectURL(blob);
+                        
+                        fallbackDownload(blobUrl);
+                        URL.revokeObjectURL(blobUrl);
+                        
                         btn.innerHTML = '<i class="fas fa-check"></i> SAVED!';
-                        fallbackDownload(objectUrl);
-                        setTimeout(() => { btn.innerHTML = originalText; }, 2000);
-                    };
-                } catch(e) {
-                    // CORS fallback (If Cloudinary or another host blocks the direct fetch)
-                    viewerImg.onload = () => { document.getElementById('viewer-loading').style.display = 'none'; };
-                    viewerImg.onerror = () => { document.getElementById('viewer-loading').innerHTML = '<div class="text-red-500 font-bold">IMAGE EXPIRED</div>'; };
-                    viewerImg.src = decodedUrl;
-                    
-                    document.getElementById('downloadBtn').onclick = () => {
-                        window.open(decodedUrl, '_blank');
-                    };
-                }
+                    } catch(e) {
+                        btn.innerHTML = 'EXPIRED!';
+                    }
+                    setTimeout(() => { btn.innerHTML = originalText; }, 2000);
+                };
             } else {
                 // WE ARE IN CAMERA MODE
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
