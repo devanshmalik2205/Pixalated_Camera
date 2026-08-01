@@ -16,13 +16,14 @@
             color: #eee;
             font-family: 'VT323', monospace;
             font-size: 1.25rem;
-            overflow: hidden; /* Prevent scrolling, act like an app */
+            overflow: hidden;
             margin: 0;
             padding: 0;
             height: 100vh;
             width: 100vw;
             display: flex;
             flex-direction: column;
+            touch-action: manipulation;
         }
 
         #app-container {
@@ -33,7 +34,6 @@
             background-color: #000;
         }
 
-        /* Fullscreen canvas */
         #canvas-container {
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -45,7 +45,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            image-rendering: pixelated; /* Crucial for sharp edges when upscaling */
+            image-rendering: pixelated;
         }
         
         #videoElement {
@@ -57,7 +57,6 @@
             z-index: -10;
         }
 
-        /* Pixel Theme Utilities */
         .pixel-border {
             border: 4px solid #fff;
             box-shadow: 4px 4px 0px #000;
@@ -78,18 +77,15 @@
             box-shadow: 0px 0px 0px #000 !important;
         }
 
-        /* Panel State Classes */
         .panel-open {
             opacity: 1 !important;
             pointer-events: auto !important;
             transform: translate(0, 0) !important;
         }
 
-        /* Hide scrollbar for list but keep functionality */
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Custom Pixelated Slider */
         input[type=range] {
             -webkit-appearance: none;
             width: 100%;
@@ -99,7 +95,7 @@
             -webkit-appearance: none;
             height: 24px;
             width: 16px;
-            background: #c026d3; /* Purple accent */
+            background: #c026d3;
             border: 2px solid #fff;
             cursor: pointer;
             margin-top: -10px;
@@ -112,7 +108,6 @@
             border: 2px solid #555;
         }
 
-        /* Overlays */
         #flash {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -140,7 +135,6 @@
             opacity: 1; pointer-events: auto;
         }
 
-        /* Enforce sharp pixels on image tags for the viewer */
         .pixelated-img {
             image-rendering: pixelated;
             image-rendering: -moz-crisp-edges;
@@ -169,71 +163,78 @@
              
              <!-- Bottom bar (Filter Ball & Snap) -->
              <div class="flex justify-between items-end pointer-events-auto p-4 sm:p-6 md:p-8 pb-8 md:pb-12 bg-gradient-to-t from-black/60 to-transparent">
-                 <!-- Filter Button (The "Ball" / Edit) -->
-                 <button id="filterBtn" class="pixel-btn pixel-border bg-purple-600 text-white rounded-full w-14 h-14 md:w-20 md:h-20 flex items-center justify-center text-xl md:text-3xl transition-opacity duration-300 shadow-[4px_4px_0_0_#000]">
+                 <!-- Filter Button -->
+                 <button id="filterBtn" class="pixel-btn pixel-border bg-purple-600 text-white rounded-full w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 flex items-center justify-center text-xl md:text-3xl transition-opacity duration-300 shadow-[4px_4px_0_0_#000]">
                      <i class="fas fa-pen"></i>
                  </button>
                  
-                 <!-- Big snap button for booth -->
-                 <button id="snapshotBtn" class="pixel-btn bg-red-500 rounded-full w-20 h-20 md:w-28 md:h-28 flex items-center justify-center border-[4px] md:border-[6px] border-white shadow-[0_0_0_4px_#000,4px_4px_0_4px_#000] relative group">
+                 <!-- Snap Button -->
+                 <button id="snapshotBtn" class="pixel-btn bg-red-500 rounded-full w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 flex items-center justify-center border-[4px] md:border-[6px] border-white shadow-[0_0_0_4px_#000,4px_4px_0_4px_#000] relative group">
                      <div class="w-[85%] h-[85%] rounded-full border-4 border-dashed border-white flex items-center justify-center group-hover:scale-95 transition-transform">
                          <i class="fas fa-camera text-white text-2xl md:text-4xl"></i>
                      </div>
                  </button>
                  
-                 <!-- Spacer for flex balance to keep camera button dead center -->
-                 <div class="w-14 h-14 md:w-20 md:h-20 pointer-events-none"></div>
+                 <!-- Spacer for flex balance -->
+                 <div class="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 pointer-events-none"></div>
              </div>
         </div>
 
-        <!-- RIGHT SIDEBAR (Palettes) -->
-        <div id="paletteSidebar" class="absolute right-4 md:right-8 bottom-32 md:bottom-40 top-24 md:top-32 w-20 md:w-24 flex flex-col gap-3 overflow-y-auto hide-scrollbar z-30 pointer-events-none opacity-0 translate-x-8 transition-all duration-300">
+        <!-- RIGHT SIDEBAR (Palettes) - Fixed bounds for mobile -->
+        <div id="paletteSidebar" class="absolute right-2 sm:right-4 bottom-[110px] md:bottom-[130px] top-20 w-16 sm:w-20 md:w-24 flex flex-col gap-2 overflow-y-auto hide-scrollbar z-30 pointer-events-none opacity-0 translate-x-8 transition-all duration-300">
             <!-- Buttons injected dynamically by JS -->
         </div>
 
-        <!-- BOTTOM BAR (Settings) -->
-        <div id="settingsBar" class="absolute bottom-32 md:bottom-40 left-4 md:left-8 right-28 md:right-36 bg-[#1a1a24] border-2 md:border-4 border-gray-700 p-3 md:p-4 shadow-[4px_4px_0_0_#000] z-30 pointer-events-none opacity-0 translate-y-8 transition-all duration-300 flex flex-col xl:flex-row gap-4 xl:gap-8 items-center max-w-4xl">
-            <div class="w-full flex items-center justify-between text-xs sm:text-sm md:text-lg gap-2 md:gap-4">
+        <!-- BOTTOM BAR (Settings) - Flex wrap safely for mobile -->
+        <div id="settingsBar" class="absolute bottom-[110px] md:bottom-[130px] left-2 sm:left-4 right-[4.5rem] sm:right-28 md:right-32 bg-[#1a1a24] border-2 md:border-4 border-gray-700 p-2 sm:p-4 shadow-[4px_4px_0_0_#000] z-30 pointer-events-none opacity-0 translate-y-8 transition-all duration-300 flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-center max-w-3xl">
+            <div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between text-[10px] sm:text-sm md:text-lg gap-1 sm:gap-4">
                 <span class="whitespace-nowrap">Pixel Size: <span id="pixelSizeVal" class="text-purple-400">4</span></span>
-                <input type="range" id="pixelSize" class="w-full flex-grow max-w-[300px]" min="2" max="16" step="1" value="4">
+                <input type="range" id="pixelSize" class="w-full sm:flex-grow sm:max-w-[300px]" min="2" max="16" step="1" value="4">
             </div>
             
-            <div class="w-full flex items-center justify-between text-xs sm:text-sm md:text-lg gap-2 md:gap-4" id="ditherRow">
+            <div class="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between text-[10px] sm:text-sm md:text-lg gap-1 sm:gap-4" id="ditherRow">
                 <span class="whitespace-nowrap">Dither: <span id="ditherVal" class="text-purple-400">50</span>%</span>
-                <input type="range" id="ditherAmount" class="w-full flex-grow max-w-[300px]" min="0" max="100" step="1" value="50">
+                <input type="range" id="ditherAmount" class="w-full sm:flex-grow sm:max-w-[300px]" min="0" max="100" step="1" value="50">
             </div>
         </div>
         
+        <!-- QR SCAN MODAL -->
         <div id="qr-modal" class="modal-overlay">
-            <div class="bg-gray-900 border-4 border-white p-6 md:p-8 flex flex-col items-center max-w-md w-[90%] text-center shadow-[8px_8px_0_0_#000]">
-                <h2 class="text-2xl md:text-3xl text-purple-400 mb-4">Scan to Download!</h2>
-                <div class="flex gap-4 items-center mb-6 w-full">
-                    <img id="qr-photo-preview" class="w-1/2 object-cover border-2 border-gray-500 pixel-border-dark aspect-[3/4] pixelated-img" src="">
-                    <div class="w-1/2 flex items-center justify-center bg-white p-2 border-2 border-black">
+            <div class="bg-gray-900 border-4 border-white p-4 sm:p-6 md:p-8 flex flex-col items-center max-w-md w-[95%] text-center shadow-[8px_8px_0_0_#000]">
+                <h2 class="text-xl sm:text-2xl md:text-3xl text-purple-400 mb-4">Scan to Download!</h2>
+                <div class="flex gap-4 items-center justify-center mb-6 w-full h-32 sm:h-40 md:h-48">
+                    <!-- Photo Preview -->
+                    <div class="w-1/2 h-full flex items-center justify-center bg-black pixel-border-dark overflow-hidden">
+                        <img id="qr-photo-preview" class="w-full h-full object-contain pixelated-img" src="">
+                    </div>
+                    <!-- QR Box -->
+                    <div class="w-1/2 h-full flex items-center justify-center bg-white p-2 border-2 border-black relative">
                         <div id="qrcode"></div>
                     </div>
                 </div>
-                <p class="text-sm text-gray-300 mb-6">Point your phone's camera at the QR code to save your retro photo.</p>
+                <p class="text-[10px] sm:text-xs md:text-sm text-gray-300 mb-6">Point your phone's camera at the QR code to save your retro photo.</p>
                 <div class="flex gap-4 w-full">
-                    <button id="closeQrBtn" class="flex-1 pixel-btn pixel-border-dark bg-gray-700 text-white py-3 text-xl">Done</button>
+                    <button id="closeQrBtn" class="flex-1 pixel-btn pixel-border-dark bg-gray-700 hover:bg-gray-600 text-white py-2 sm:py-3 text-lg sm:text-xl">Done</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- VIEWER CONTAINER (For the person scanning the QR code) -->
     <div id="viewer-container" class="hidden absolute inset-0 z-50 bg-gray-900 flex-col items-center justify-center p-4">
         <h1 class="text-3xl text-purple-400 mb-6 drop-shadow-[2px_2px_0_rgba(0,0,0,1)]">Your Retro Snap</h1>
         <div class="relative max-w-lg w-full mb-8 pixel-border bg-black">
+            <!-- image-rendering: pixelated ensures the tiny canvas scales sharply -->
             <img id="viewer-img" src="" class="w-full h-auto pixelated-img" alt="Your Retro Photo">
             <div id="viewer-loading" class="absolute inset-0 flex items-center justify-center bg-black/80">
                 <i class="fas fa-spinner fa-spin text-4xl text-purple-500"></i>
             </div>
         </div>
         <div class="flex flex-col sm:flex-row gap-4 w-full max-w-lg">
-            <button id="downloadBtn" class="flex-1 pixel-btn pixel-border bg-purple-600 text-white py-4 text-2xl flex justify-center items-center gap-2">
+            <button id="downloadBtn" class="flex-1 pixel-btn pixel-border bg-purple-600 text-white py-4 text-xl sm:text-2xl flex justify-center items-center gap-2">
                 <i class="fas fa-download"></i> Save Photo
             </button>
-            <button id="newPhotoBtn" class="flex-1 pixel-btn pixel-border-dark bg-gray-700 text-white py-4 text-xl">
+            <button id="newPhotoBtn" class="flex-1 pixel-btn pixel-border-dark bg-gray-700 text-white py-4 text-lg sm:text-xl">
                 Take Another
             </button>
         </div>
@@ -244,7 +245,6 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Setup Firebase
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'pixel-cam-default';
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
         
@@ -261,11 +261,9 @@
         const outputCanvas = document.getElementById('outputCanvas');
         const ctx = outputCanvas.getContext('2d', { willReadFrequently: true });
         
-        // We use an offscreen canvas to draw the video at a smaller resolution
         const offscreenCanvas = document.createElement('canvas');
         const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
 
-        // UI Elements
         const paletteList = document.getElementById('paletteSidebar');
         const pixelSizeSlider = document.getElementById('pixelSize');
         const pixelSizeVal = document.getElementById('pixelSizeVal');
@@ -284,113 +282,71 @@
         const viewerContainer = document.getElementById('viewer-container');
         const appContainer = document.getElementById('app-container');
         
-        // New Menu UI Elements
         const filterBtn = document.getElementById('filterBtn');
         const filterBtnIcon = filterBtn.querySelector('i');
         const paletteSidebar = document.getElementById('paletteSidebar');
         const settingsBar = document.getElementById('settingsBar');
 
-        // State variables
         let currentStream = null;
         let useFrontCamera = false;
         let animationFrameId = null;
         let isPlaying = false;
         let firebaseReady = false;
         
-        // Settings
         let pixelSize = parseInt(pixelSizeSlider.value);
-        let currentPalette = 'cyberpunk'; // Default booth filter
+        let currentPalette = 'cyberpunk';
         let ditherIntensity = parseInt(ditherSlider.value) / 100;
 
-        // Palettes defined as arrays of [R, G, B]
+        // Optimized & Refined Palettes
         const palettes = {
-            // Approximating Ref 1 (image_b29a81.png): Orange, Teal, Dark Blue, Light Yellow
             cyberpunk: [
-                [4, 18, 33],    // Very dark blue/black
-                [0, 107, 128],  // Teal
-                [208, 66, 12],  // Orange/Red
-                [242, 226, 175] // Light yellow/sand
+                [4, 18, 33], [0, 107, 128], [208, 66, 12], [242, 226, 175]
             ],
-            // Approximating Ref 2 (image_b297d5.png): Sand, Orange, Teal, Dark Blue
+            vaporwave: [ // NEW: Synthwave/Vaporwave theme
+                [19, 11, 43], [255, 0, 128], [0, 255, 204], [255, 255, 255]
+            ],
             vintage: [
-                [7, 34, 52],    // Dark blue
-                [20, 137, 143], // Teal/Cyan
-                [217, 85, 34],  // Orange
-                [243, 229, 186] // Sand
+                [7, 34, 52], [20, 137, 143], [217, 85, 34], [243, 229, 186]
             ],
-            // Approximating Ref 3 (image_b297b7.png): Dark Purple/Black, Crimson, Pink, White
-            crimson: [
-                [33, 14, 27],   // Dark purple/almost black
-                [163, 17, 38],  // Crimson Red
-                [239, 116, 124], // Pinkish
-                [250, 240, 245]  // Almost White
-            ],
-            // Approximating Ref 4 (image_b208d5.png): Deep Navy, Cyan, Yellow, Orange
             sunset: [
-                [30, 25, 60],   // Deep Navy/Purple
-                [0, 200, 255],  // Cyan/Teal
-                [255, 180, 0],  // Bright Yellow/Orange
-                [210, 50, 10]   // Deep Red/Orange
+                [30, 25, 60], [0, 200, 255], [255, 180, 0], [210, 50, 10]
             ],
-            // Approximating Ref 5 (image_b2085b.png): Black, Crimson, Cyan
-            nightvision: [
-                [5, 5, 10],     // Almost Black
-                [220, 20, 40],  // Bright Crimson Red
-                [0, 150, 200]   // Cyan/Blue (Used sparingly for highlights)
+            crimson: [
+                [33, 14, 27], [163, 17, 38], [239, 116, 124], [250, 240, 245]
+            ],
+            neonred: [ // Formerly Nightvision
+                [5, 5, 10], [220, 20, 40], [0, 150, 200]
             ],
             gameboy: [
-                [15, 56, 15],
-                [48, 98, 48],
-                [139, 172, 15],
-                [155, 188, 15]
+                [15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]
             ],
-            // Optimized Full 16-color CGA Palette
             cga: [
-                [0, 0, 0],       // Black
-                [0, 0, 170],     // Low Blue
-                [0, 170, 0],     // Low Green
-                [0, 170, 170],   // Low Cyan
-                [170, 0, 0],     // Low Red
-                [170, 0, 170],   // Low Magenta
-                [170, 85, 0],    // Brown
-                [170, 170, 170], // Light Gray
-                [85, 85, 85],    // Dark Gray
-                [85, 85, 255],   // High Blue
-                [85, 255, 85],   // High Green
-                [85, 255, 255],  // High Cyan
-                [255, 85, 85],   // High Red
-                [255, 85, 255],  // High Magenta
-                [255, 255, 85],  // Yellow
-                [255, 255, 255]  // White
+                [0,0,0], [0,0,170], [0,170,0], [0,170,170], [170,0,0], [170,0,170], [170,85,0], [170,170,170],
+                [85,85,85], [85,85,255], [85,255,85], [85,255,255], [255,85,85], [255,85,255], [255,255,85], [255,255,255]
             ]
         };
 
-        // --- UI Setup for Palettes ---
         function createPaletteButtons() {
             paletteList.innerHTML = '';
             
-            // Add Original option first
             const origBtn = document.createElement('button');
-            origBtn.className = `w-full p-2 flex flex-col items-center gap-1 md:gap-2 pixel-btn pixel-border-dark bg-gray-800 ${currentPalette === 'original' ? 'border-purple-500 shadow-[0_0_0_4px_#c026d3]' : ''}`;
+            origBtn.className = `w-full p-1 sm:p-2 flex flex-col items-center gap-1 pixel-btn pixel-border-dark bg-gray-800 ${currentPalette === 'original' ? 'border-purple-500 shadow-[0_0_0_4px_#c026d3]' : ''}`;
             origBtn.onclick = () => selectPalette('original', origBtn);
             origBtn.innerHTML = `
-                <div class="w-full h-8 md:h-10 bg-gradient-to-tr from-red-500 via-green-500 to-blue-500 border-2 border-black"></div>
-                <span class="text-[10px] md:text-sm">Original</span>
+                <div class="w-full h-6 sm:h-8 bg-gradient-to-tr from-red-500 via-green-500 to-blue-500 border border-black"></div>
+                <span class="text-[8px] sm:text-[10px]">Original</span>
             `;
             paletteList.appendChild(origBtn);
 
-            // Add predefined palettes based on reference image UI style
             for (const [key, colors] of Object.entries(palettes)) {
                 const btn = document.createElement('button');
                 const isSelected = currentPalette === key;
-                btn.className = `w-full p-2 flex flex-col items-center gap-1 md:gap-2 pixel-btn pixel-border-dark bg-gray-800 relative ${isSelected ? 'border-purple-500 shadow-[0_0_0_4px_#c026d3]' : ''}`;
+                btn.className = `w-full p-1 sm:p-2 flex flex-col items-center gap-1 pixel-btn pixel-border-dark bg-gray-800 relative ${isSelected ? 'border-purple-500 shadow-[0_0_0_4px_#c026d3]' : ''}`;
                 btn.onclick = () => selectPalette(key, btn);
                 
-                // Trending tag for visual flair like reference image
-                const trendingTag = key === 'cyberpunk' ? `<div class="absolute -top-2 -right-2 bg-purple-600 text-white text-[8px] md:text-[10px] px-1 border border-white">HOT</div>` : '';
+                const trendingTag = key === 'cyberpunk' ? `<div class="absolute -top-1 -right-1 bg-purple-600 text-white text-[6px] sm:text-[8px] px-1 border border-white">HOT</div>` : '';
 
-                // Create miniature color swatches
-                let swatchesHtml = '<div class="w-full h-8 md:h-10 flex flex-wrap border-2 border-black">';
+                let swatchesHtml = '<div class="w-full h-6 sm:h-8 flex flex-wrap border border-black">';
                 const limit = Math.min(colors.length, 4);
                 const wClass = limit > 2 ? 'w-1/2' : 'w-full';
                 const hClass = limit > 1 ? 'h-1/2' : 'h-full';
@@ -404,7 +360,7 @@
                 btn.innerHTML = `
                     ${trendingTag}
                     ${swatchesHtml}
-                    <span class="text-[10px] md:text-sm capitalize">${key}</span>
+                    <span class="text-[8px] sm:text-[10px] capitalize">${key}</span>
                 `;
                 paletteList.appendChild(btn);
             }
@@ -414,7 +370,6 @@
             currentPalette = key;
             colorCache.clear();
             
-            // Update UI selections visually
             const buttons = paletteList.querySelectorAll('button');
             buttons.forEach(b => {
                 b.classList.remove('border-purple-500', 'shadow-[0_0_0_4px_#c026d3]');
@@ -423,7 +378,6 @@
             btnElement.classList.remove('pixel-border-dark');
             btnElement.classList.add('border-purple-500', 'shadow-[0_0_0_4px_#c026d3]');
             
-            // Show/hide dither depending on mode
             if (currentPalette === 'original') {
                 ditherRow.style.opacity = '0.3';
                 ditherSlider.disabled = true;
@@ -433,14 +387,8 @@
             }
         }
 
-        // Initialize Palette UI
         createPaletteButtons();
-        if (currentPalette === 'original') {
-            ditherRow.style.opacity = '0.3';
-            ditherSlider.disabled = true;
-        }
 
-        // Standard 4x4 Bayer Dither Matrix
         const bayerMatrix = [
             [ 0,  8,  2, 10],
             [12,  4, 14,  6],
@@ -448,10 +396,7 @@
             [15,  7, 13,  5]
         ];
         
-        // Normalize matrix to -0.5 to 0.5 range for easier math
-        const ditherMatrix = bayerMatrix.map(row => 
-            row.map(val => (val / 16) - 0.5)
-        );
+        const ditherMatrix = bayerMatrix.map(row => row.map(val => (val / 16) - 0.5));
 
         function showError(msg) {
             errorMsg.innerText = msg;
@@ -463,56 +408,40 @@
             if (currentStream) {
                 currentStream.getTracks().forEach(track => track.stop());
             }
-
             const constraints = {
                 video: {
                     facingMode: useFrontCamera ? "user" : "environment",
-                    // Request reasonable resolution, we'll downscale it anyway
                     width: { ideal: 1280 },
                     height: { ideal: 720 }
                 },
                 audio: false
             };
-
             try {
                 currentStream = await navigator.mediaDevices.getUserMedia(constraints);
                 video.srcObject = currentStream;
-                
-                // Wait for video to be loaded enough to get dimensions
                 video.onloadedmetadata = () => {
                     video.play();
                     isPlaying = true;
                     resizeCanvases();
-                    
-                    // Start processing loop if not already running
-                    if (!animationFrameId) {
-                        processFrame();
-                    }
+                    if (!animationFrameId) processFrame();
                 };
             } catch (err) {
-                console.error("Error accessing camera:", err);
                 showError("Cannot access camera. Please ensure permissions are granted.");
             }
         }
 
         function resizeCanvases() {
             if (!isPlaying) return;
-
-            // Calculate output canvas size to FILL the screen
             const container = document.getElementById('canvas-container');
             const screenW = container.clientWidth;
             const screenH = container.clientHeight;
 
-            // Set visible canvas size exactly to screen space
             outputCanvas.width = screenW;
             outputCanvas.height = screenH;
 
-            // Optimize for tablets/high-res displays: cap the maximum processing dimension
-            // This ensures smooth 30+ FPS even on 2K/4K tablet screens
             const maxProcessingDim = 800;
             let scale = 1;
             const largestSide = Math.max(screenW, screenH);
-            
             if (largestSide > maxProcessingDim) {
                 scale = maxProcessingDim / largestSide;
             }
@@ -520,39 +449,19 @@
             const procW = screenW * scale;
             const procH = screenH * scale;
 
-            // Set offscreen canvas size based on scaled resolution and pixel size
             offscreenCanvas.width = Math.max(1, Math.floor(procW / pixelSize));
             offscreenCanvas.height = Math.max(1, Math.floor(procH / pixelSize));
         }
 
-        // Handle window resize and orientation changes
         window.addEventListener('resize', resizeCanvases);
-        window.addEventListener('orientationchange', () => {
-            // Small delay to allow iOS/Android to update container dimensions
-            setTimeout(resizeCanvases, 150);
-        });
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvases, 150));
 
-        
-        // Helper: Calculate perceived luminance of a color
-        function getLuminance(r, g, b) {
-            return 0.299 * r + 0.587 * g + 0.114 * b;
-        }
-
-        // Helper: Find closest color in a palette
-        // Memoization to speed up finding closest color
         const colorCache = new Map();
         
         function getClosestPaletteColor(r, g, b, paletteName) {
-            // For 'original', just return the color
             if (paletteName === 'original') return [r, g, b];
-
-            // Use a bitwise integer key for massive performance boost
-            // Valid because we clear the cache anytime the palette changes
             const cacheKey = (r << 16) | (g << 8) | b;
-            
-            if (colorCache.has(cacheKey)) {
-                return colorCache.get(cacheKey);
-            }
+            if (colorCache.has(cacheKey)) return colorCache.get(cacheKey);
 
             const palette = palettes[paletteName];
             let minDistance = Infinity;
@@ -560,7 +469,6 @@
 
             for (let i = 0; i < palette.length; i++) {
                 const pc = palette[i];
-                // Fast Euclidean distance avoiding slow Math.pow overhead
                 const dr = r - pc[0];
                 const dg = g - pc[1];
                 const db = b - pc[2];
@@ -571,24 +479,16 @@
                     closestColor = pc;
                 }
             }
-
-            // Significantly increased cache size to prevent thrashing
-            if (colorCache.size > 200000) {
-                colorCache.clear();
-            }
-            
+            if (colorCache.size > 200000) colorCache.clear();
             colorCache.set(cacheKey, closestColor);
             return closestColor;
         }
 
         function applyEffect() {
             if (offscreenCanvas.width === 0 || offscreenCanvas.height === 0) return;
-
             const w = offscreenCanvas.width;
             const h = offscreenCanvas.height;
 
-            // 1. Draw video to small offscreen canvas
-            // Calculate cropping to simulate object-fit: cover for fullscreen effect
             const videoRatio = video.videoWidth / video.videoHeight;
             const canvasRatio = w / h;
             
@@ -598,16 +498,13 @@
             let offsetY = 0;
 
             if (canvasRatio > videoRatio) {
-                // Canvas is wider than video, so video height must be cropped
                 drawH = w / videoRatio;
                 offsetY = (h - drawH) / 2;
             } else {
-                // Canvas is taller than video, so video width must be cropped
                 drawW = h * videoRatio;
                 offsetX = (w - drawW) / 2;
             }
 
-            // Draw with cropping offsets and mirror if front camera
             offscreenCtx.save();
             if (useFrontCamera) {
                 offscreenCtx.translate(w, 0);
@@ -616,173 +513,152 @@
             offscreenCtx.drawImage(video, offsetX, offsetY, drawW, drawH);
             offscreenCtx.restore();
 
-            // 2. Get pixel data
             const imageData = offscreenCtx.getImageData(0, 0, w, h);
             const data = imageData.data;
 
-            // 3. Process pixels
             if (currentPalette !== 'original') {
                 for (let y = 0; y < h; y++) {
                     for (let x = 0; x < w; x++) {
                         const i = (y * w + x) * 4;
-                        
-                        let r = data[i];
-                        let g = data[i+1];
-                        let b = data[i+2];
+                        let r = data[i], g = data[i+1], b = data[i+2];
 
-                        // Apply Bayer Dithering
                         if (ditherIntensity > 0) {
-                            // Get threshold from matrix based on x,y position
                             const threshold = ditherMatrix[y % 4][x % 4];
-                            
-                            // Adjust color based on threshold and intensity
-                            // Spread amount needs to be large enough to push colors to next palette step
                             const spread = 64 * ditherIntensity; 
-                            
                             r = Math.min(255, Math.max(0, r + threshold * spread));
                             g = Math.min(255, Math.max(0, g + threshold * spread));
                             b = Math.min(255, Math.max(0, b + threshold * spread));
                         }
-
-                        // Map to palette
                         const newColor = getClosestPaletteColor(r, g, b, currentPalette);
-                        
-                        data[i] = newColor[0];
-                        data[i+1] = newColor[1];
-                        data[i+2] = newColor[2];
-                        // alpha remains data[i+3]
+                        data[i] = newColor[0]; data[i+1] = newColor[1]; data[i+2] = newColor[2];
                     }
                 }
-                
-                // Put modified data back
                 offscreenCtx.putImageData(imageData, 0, 0);
             }
 
-            // 4. Draw to visible canvas (scaling up)
-            // Disable smoothing on the main context for sharp pixels
             ctx.imageSmoothingEnabled = false;
             ctx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
-            
-            // Draw the small offscreen canvas scaled up to the output canvas size
             ctx.drawImage(offscreenCanvas, 0, 0, outputCanvas.width, outputCanvas.height);
         }
 
         function processFrame() {
             if (!isPlaying) return;
-            
             applyEffect();
-            
-            // Request next frame
             animationFrameId = requestAnimationFrame(processFrame);
         }
 
-        
-        // Settings listeners
         pixelSizeSlider.addEventListener('input', (e) => {
             pixelSize = parseInt(e.target.value);
             pixelSizeVal.innerText = pixelSize;
-            resizeCanvases(); // Need to resize offscreen canvas
+            resizeCanvases();
         });
 
         ditherSlider.addEventListener('input', (e) => {
             ditherIntensity = parseInt(e.target.value) / 100;
             ditherVal.innerText = e.target.value;
-            colorCache.clear(); // Clear cache when changing dither
+            colorCache.clear();
         });
 
         let menuOpen = false;
-
-        // Menu Toggle Logic
         filterBtn.addEventListener('click', () => {
             menuOpen = !menuOpen;
             if (menuOpen) {
                 paletteSidebar.classList.add('panel-open');
                 settingsBar.classList.add('panel-open');
-                filterBtnIcon.classList.remove('fa-pen');
-                filterBtnIcon.classList.add('fa-times');
+                filterBtnIcon.classList.replace('fa-pen', 'fa-times');
                 filterBtn.classList.replace('bg-purple-600', 'bg-red-600');
             } else {
                 paletteSidebar.classList.remove('panel-open');
                 settingsBar.classList.remove('panel-open');
-                filterBtnIcon.classList.remove('fa-times');
-                filterBtnIcon.classList.add('fa-pen');
+                filterBtnIcon.classList.replace('fa-times', 'fa-pen');
                 filterBtn.classList.replace('bg-red-600', 'bg-purple-600');
             }
         });
 
-        // Camera controls
         switchCameraBtn.addEventListener('click', () => {
             useFrontCamera = !useFrontCamera;
             startCamera();
         });
 
+        const initAuth = async () => {
+            if (!auth) return;
+            try {
+                let tokenToUse = null;
+                try { tokenToUse = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null; } catch(err) {}
+                
+                if (tokenToUse) {
+                    await signInWithCustomToken(auth, tokenToUse);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                firebaseReady = true;
+            } catch (e) {
+                console.error("Auth Error, falling back:", e);
+                try {
+                    await signInAnonymously(auth);
+                    firebaseReady = true;
+                } catch(e2) {}
+            }
+        };
+
         snapshotBtn.addEventListener('click', async () => {
-            // Flash effect
             flashOverlay.style.opacity = '1';
             setTimeout(() => { flashOverlay.style.opacity = '0'; }, 100);
 
-            // Capture the FULL RESOLUTION main output canvas
-            const hiResUrl = outputCanvas.toDataURL('image/png');
+            // 1. High-Res preview for local screen
+            const boothHiRes = outputCanvas.toDataURL('image/png');
+            
+            // 2. CRITICAL FIX: To avoid Firebase 1MB limit, capture the TINY low-res offscreen canvas
+            // We will upload this tiny map (~10-20KB) and perfectly UPSCALE it on the user's phone!
+            const cloudTinyRes = offscreenCanvas.toDataURL('image/png');
 
-            // 1. Always show the QR Modal immediately for smooth UX
-            qrPhotoPreview.src = hiResUrl;
-            qrcodeContainer.innerHTML = '<div class="text-xs text-black animate-pulse mt-10">Uploading to Cloud...</div>';
+            qrPhotoPreview.src = boothHiRes;
+            qrcodeContainer.innerHTML = '<div class="text-[8px] md:text-xs text-black animate-pulse mt-4 md:mt-10">Uploading to Cloud...</div>';
             qrModal.classList.add('modal-active');
 
             try {
-                // 2. Check if Firebase is available and fully authenticated
-                if (!db || !auth || !firebaseReady || !auth.currentUser) {
-                    throw new Error("Firebase environment not available or authenticated.");
-                }
+                if (!auth.currentUser) await initAuth();
+                if (!db || !auth.currentUser) throw new Error("Firebase not available.");
 
-                // Upload the FULL RESOLUTION image to Firestore
                 const photosRef = collection(db, 'artifacts', appId, 'public', 'data', 'booth_photos');
                 const docRef = await addDoc(photosRef, {
-                    imageData: hiResUrl,
+                    imageData: cloudTinyRes, // Uploading the tiny compressed version
                     timestamp: Date.now()
                 });
 
-                // Generate URL for Viewer Mode
                 const shareUrl = new URL(window.location.href);
                 shareUrl.searchParams.set('photo', docRef.id);
 
-                // Create QR Code
                 qrcodeContainer.innerHTML = ''; 
                 new QRCode(qrcodeContainer, {
                     text: shareUrl.toString(),
-                    width: 120,
-                    height: 120,
+                    width: window.innerWidth < 400 ? 100 : 130, // Responsive QR size
+                    height: window.innerWidth < 400 ? 100 : 130,
                     colorDark : "#000000",
                     colorLight : "#ffffff",
                     correctLevel : QRCode.CorrectLevel.L
                 });
 
             } catch(e) {
-                console.warn("Cloud save issue (Demo Mode Active):", e.message);
-                
-                // Simulate network delay for realistic Booth UX even if offline
-                await new Promise(r => setTimeout(r, 800));
+                console.warn("Cloud save issue (Offline Mode):", e.message);
+                await new Promise(r => setTimeout(r, 600));
                 
                 qrcodeContainer.innerHTML = '';
-                
-                // Generate a dummy QR code pointing to the app itself
                 new QRCode(qrcodeContainer, {
                     text: window.location.href,
-                    width: 120,
-                    height: 120,
+                    width: window.innerWidth < 400 ? 100 : 130,
+                    height: window.innerWidth < 400 ? 100 : 130,
                     colorDark : "#000000",
                     colorLight : "#ffffff",
                     correctLevel : QRCode.CorrectLevel.L
                 });
 
-                // Add a tiny disclaimer so users know it fell back
                 const disclaimer = document.createElement('div');
-                disclaimer.className = "text-[10px] text-gray-500 mt-2 leading-tight";
-                disclaimer.innerHTML = "Offline Mode Active.<br>Downloading locally.";
+                disclaimer.className = "text-[8px] text-gray-500 mt-1 leading-tight";
+                disclaimer.innerHTML = "Offline.<br>Downloading locally.";
                 qrcodeContainer.appendChild(disclaimer);
 
-                // Fallback to direct download to save the photo
-                fallbackDownload(hiResUrl);
+                fallbackDownload(boothHiRes);
             }
         });
 
@@ -800,44 +676,18 @@
         });
 
         document.getElementById('newPhotoBtn').addEventListener('click', () => {
-            // Remove 'photo' param and reload to go back to booth mode
             const url = new URL(window.location.href);
             url.searchParams.delete('photo');
             window.location.href = url.toString();
         });
 
-        // Initialize application and routing
         const initApp = async () => {
-            // 1. Authenticate if Firebase is available
-            if (auth) {
-                try {
-                    let tokenToUse = null;
-                    try { tokenToUse = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null; } catch(err) {}
-                    
-                    if (tokenToUse) {
-                        await signInWithCustomToken(auth, tokenToUse);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    firebaseReady = true;
-                } catch (e) {
-                    console.error("Firebase Auth Error (Custom Token):", e);
-                    // Resilient fallback: If custom token expires or fails, try anonymous auth
-                    try {
-                        await signInAnonymously(auth);
-                        firebaseReady = true;
-                    } catch(e2) {
-                        console.error("Firebase Auth Error (Anonymous):", e2);
-                    }
-                }
-            }
+            if (auth) await initAuth();
 
-            // 2. Check Routing: Are we in Viewer Mode?
             const urlParams = new URLSearchParams(window.location.search);
             const photoId = urlParams.get('photo');
 
             if (photoId && db) {
-                // RUN VIEWER MODE
                 appContainer.style.display = 'none';
                 viewerContainer.classList.remove('hidden');
                 viewerContainer.classList.add('flex');
@@ -849,23 +699,32 @@
                     if (docSnap.exists()) {
                         const data = docSnap.data();
                         const viewerImg = document.getElementById('viewer-img');
-                        viewerImg.src = data.imageData;
+                        viewerImg.src = data.imageData; // The tiny map is displayed using pixelated CSS
                         document.getElementById('viewer-loading').style.display = 'none';
                         
                         document.getElementById('downloadBtn').onclick = () => {
-                            // Download the full resolution image directly
-                            fallbackDownload(data.imageData);
+                            // UPSCALE MAGIC: Convert the tiny map to a massive HD PNG for their camera roll!
+                            const img = new Image();
+                            img.src = data.imageData;
+                            img.onload = () => {
+                                const dlCanvas = document.createElement('canvas');
+                                const scale = 1600 / Math.max(img.width, img.height); // upscale to roughly 1600px
+                                dlCanvas.width = img.width * scale;
+                                dlCanvas.height = img.height * scale;
+                                const dlCtx = dlCanvas.getContext('2d');
+                                dlCtx.imageSmoothingEnabled = false; // keep it sharp!
+                                dlCtx.drawImage(img, 0, 0, dlCanvas.width, dlCanvas.height);
+                                fallbackDownload(dlCanvas.toDataURL('image/png'));
+                            };
                         };
                     } else {
                         throw new Error("Photo not found");
                     }
                 } catch(e) {
-                    console.error("Error fetching photo:", e);
                     alert("Sorry, this photo has expired or couldn't be loaded.");
-                    document.getElementById('newPhotoBtn').click(); // Redirect back to booth
+                    document.getElementById('newPhotoBtn').click();
                 }
             } else {
-                // RUN BOOTH MODE
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                     showError("Your browser does not support camera access.");
                     return;
@@ -874,22 +733,17 @@
             }
         };
 
-        // Run Init
         initApp();
         
-        // Handle visibility change (pause when backgrounded to save battery)
         document.addEventListener("visibilitychange", () => {
             if (document.hidden) {
                 isPlaying = false;
                 if (animationFrameId) cancelAnimationFrame(animationFrameId);
-                if (currentStream) {
-                    currentStream.getTracks().forEach(track => track.stop());
-                }
+                if (currentStream) currentStream.getTracks().forEach(track => track.stop());
             } else {
                 if (currentStream) startCamera();
             }
         });
-
     </script>
 </body>
 </html>
