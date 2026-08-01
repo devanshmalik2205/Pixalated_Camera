@@ -251,7 +251,7 @@
                 </div>
 
                 <!-- ADDED: SATA Logo for Advertising -->
-                <img src="transparent bg.png" alt="SATA Logo" class="h-12 md:h-16 mb-2 object-contain filter drop-shadow-[2px_2px_0_#fff]">
+                <img src="transparent bg.png" alt="SATA Logo" class="h-24 sm:h-28 md:h-32 mb-4 object-contain filter drop-shadow-[2px_2px_0_#fff]">
                 <h2 class="text-lg sm:text-xl md:text-2xl text-white font-bold mb-4">YOUR RETRO SNAP</h2>
                 
                 <div class="flex gap-4 items-center justify-center mb-6 w-full h-32 sm:h-40 md:h-48">
@@ -269,9 +269,14 @@
                     Scan with your phone camera to download before it expires!
                 </p>
                 
-                <button id="closeQrBtn" class="w-full pixel-btn pixel-border-dark bg-gray-800 hover:bg-gray-700 text-white py-3 text-lg sm:text-xl tracking-widest font-bold">
-                    <i class="fas fa-times mr-2"></i> CLOSE
-                </button>
+                <div class="flex gap-3 w-full">
+                    <button id="localDownloadBtn" class="flex-1 pixel-btn pixel-border bg-green-600 hover:bg-green-500 text-white py-3 text-sm sm:text-lg tracking-widest font-bold flex items-center justify-center">
+                        <i class="fas fa-download mr-2"></i> SAVE
+                    </button>
+                    <button id="closeQrBtn" class="flex-1 pixel-btn pixel-border-dark bg-gray-800 hover:bg-gray-700 text-white py-3 text-sm sm:text-lg tracking-widest font-bold flex items-center justify-center">
+                        <i class="fas fa-times mr-2"></i> CLOSE
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -696,6 +701,63 @@
             link.click();
             document.body.removeChild(link);
         }
+
+        // Local Booth Download Logic (with Watermark)
+        document.getElementById('localDownloadBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('localDownloadBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> SAVING...';
+            
+            try {
+                // Get the current high-res frame
+                const dataUrl = outputCanvas.toDataURL('image/jpeg', 0.95);
+                const userImg = new Image();
+                userImg.src = dataUrl;
+                
+                await new Promise(resolve => userImg.onload = resolve);
+                
+                const logoImg = new Image();
+                logoImg.src = "transparent bg.png";
+                
+                try {
+                    await new Promise((resolve, reject) => {
+                        logoImg.onload = resolve;
+                        logoImg.onerror = reject;
+                    });
+                    
+                    const finalCanvas = document.createElement('canvas');
+                    finalCanvas.width = userImg.width;
+                    finalCanvas.height = userImg.height;
+                    const fCtx = finalCanvas.getContext('2d');
+                    
+                    fCtx.drawImage(userImg, 0, 0);
+                    
+                    const logoScale = (userImg.width * 0.20) / logoImg.width;
+                    const finalLogoW = logoImg.width * logoScale;
+                    const finalLogoH = logoImg.height * logoScale;
+                    
+                    const paddingX = userImg.width * 0.05;
+                    const paddingY = userImg.height * 0.05;
+                    const logoX = userImg.width - finalLogoW - paddingX;
+                    const logoY = userImg.height - finalLogoH - paddingY;
+                    
+                    fCtx.shadowColor = "rgba(0,0,0,0.8)";
+                    fCtx.shadowBlur = 10;
+                    fCtx.shadowOffsetX = 4;
+                    fCtx.shadowOffsetY = 4;
+                    fCtx.drawImage(logoImg, logoX, logoY, finalLogoW, finalLogoH);
+                    
+                    fallbackDownload(finalCanvas.toDataURL('image/jpeg', 0.95));
+                } catch(logoErr) {
+                    fallbackDownload(userImg.src);
+                }
+                
+                btn.innerHTML = '<i class="fas fa-check"></i> SAVED!';
+            } catch(e) {
+                btn.innerHTML = 'ERROR!';
+            }
+            setTimeout(() => { btn.innerHTML = originalText; }, 2000);
+        });
 
         closeQrBtn.addEventListener('click', () => {
             qrModal.classList.remove('modal-active');
