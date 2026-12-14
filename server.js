@@ -1,11 +1,48 @@
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
+
+// Load local .env / .env.local files without requiring external packages
+for (const envFile of ['.env', '.env.local']) {
+    const envPath = path.join(__dirname, envFile);
+    if (!fs.existsSync(envPath)) continue;
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        const eqIdx = trimmed.indexOf('=');
+        if (eqIdx === -1) continue;
+        const key = trimmed.slice(0, eqIdx).trim();
+        let val = trimmed.slice(eqIdx + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+            val = val.slice(1, -1);
+        }
+        if (!(key in process.env)) {
+            process.env[key] = val;
+        }
+    }
+}
+
 const app = express();
 
 // Allow our Cloudflare Pages frontend to talk to this backend
 app.use(cors());
 // 15mb limit to easily handle high-res 8-bit images
 app.use(express.json({ limit: '15mb' }));
+
+// Expose frontend runtime config from environment variables
+app.get('/config.js', (req, res) => {
+    const backendUrl = process.env.BACKEND_URL || '';
+    res.type('application/javascript');
+    res.set('Cache-Control', 'no-store');
+    res.send(`window.__ENV__ = ${JSON.stringify({ BACKEND_URL: backendUrl })};`);
+});
+
+// Serve the frontend
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 // In-Memory Storage (No Database Required!)
 const images = new Map();
