@@ -250,8 +250,6 @@
                     <p class="text-sm text-gray-400 mt-2">Generating your retro link</p>
                 </div>
 
-                <!-- ADDED: SATA Logo for Advertising -->
-                <img src="transparent bg.png" alt="SATA Logo" class="h-24 sm:h-28 md:h-32 mb-4 object-contain filter drop-shadow-[2px_2px_0_#fff]">
                 <h2 class="text-lg sm:text-xl md:text-2xl text-white font-bold mb-4">YOUR RETRO SNAP</h2>
                 
                 <div class="flex gap-4 items-center justify-center mb-6 w-full h-32 sm:h-40 md:h-48">
@@ -285,8 +283,6 @@
         <!-- Background decorative elements -->
         <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#c026d3 1px, transparent 1px); background-size: 20px 20px;"></div>
         
-        <!-- ADDED: SATA Logo Header -->
-        <img src="transparent bg.png" alt="SATA Logo" class="h-16 md:h-20 mb-4 z-10 object-contain filter drop-shadow-[2px_2px_0_#c026d3]">
         <p class="text-gray-400 text-sm mb-6 z-10 font-bold tracking-widest">BOOTH PHOTO READY</p>
         
         <div class="relative max-w-sm w-full mb-8 pixel-border bg-black z-10 shadow-[8px_8px_0_0_#000]">
@@ -702,8 +698,8 @@
             document.body.removeChild(link);
         }
 
-        // Local Booth Download Logic (with Watermark)
-        document.getElementById('localDownloadBtn').addEventListener('click', async () => {
+        // Local Booth Download Logic
+        document.getElementById('localDownloadBtn').addEventListener('click', () => {
             const btn = document.getElementById('localDownloadBtn');
             const originalText = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> SAVING...';
@@ -711,47 +707,7 @@
             try {
                 // Get the current high-res frame
                 const dataUrl = outputCanvas.toDataURL('image/jpeg', 0.95);
-                const userImg = new Image();
-                userImg.src = dataUrl;
-                
-                await new Promise(resolve => userImg.onload = resolve);
-                
-                const logoImg = new Image();
-                logoImg.src = "transparent bg.png";
-                
-                try {
-                    await new Promise((resolve, reject) => {
-                        logoImg.onload = resolve;
-                        logoImg.onerror = reject;
-                    });
-                    
-                    const finalCanvas = document.createElement('canvas');
-                    finalCanvas.width = userImg.width;
-                    finalCanvas.height = userImg.height;
-                    const fCtx = finalCanvas.getContext('2d');
-                    
-                    fCtx.drawImage(userImg, 0, 0);
-                    
-                    const logoScale = (userImg.width * 0.20) / logoImg.width;
-                    const finalLogoW = logoImg.width * logoScale;
-                    const finalLogoH = logoImg.height * logoScale;
-                    
-                    const paddingX = userImg.width * 0.05;
-                    const paddingY = userImg.height * 0.05;
-                    const logoX = userImg.width - finalLogoW - paddingX;
-                    const logoY = userImg.height - finalLogoH - paddingY;
-                    
-                    fCtx.shadowColor = "rgba(0,0,0,0.8)";
-                    fCtx.shadowBlur = 10;
-                    fCtx.shadowOffsetX = 4;
-                    fCtx.shadowOffsetY = 4;
-                    fCtx.drawImage(logoImg, logoX, logoY, finalLogoW, finalLogoH);
-                    
-                    fallbackDownload(finalCanvas.toDataURL('image/jpeg', 0.95));
-                } catch(logoErr) {
-                    fallbackDownload(userImg.src);
-                }
-                
+                fallbackDownload(dataUrl);
                 btn.innerHTML = '<i class="fas fa-check"></i> SAVED!';
             } catch(e) {
                 btn.innerHTML = 'ERROR!';
@@ -800,68 +756,14 @@
                     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> SAVING...';
                     
                     try {
-                        // 1. Fetch the image as a Blob
+                        // Fetch the image as a Blob and download directly
                         const response = await fetch(imageUrl);
                         if (!response.ok) throw new Error("Image expired");
                         const blob = await response.blob();
+                        const blobUrl = URL.createObjectURL(blob);
                         
-                        // 2. Create an Image object from the Blob
-                        const userImg = new Image();
-                        userImg.src = URL.createObjectURL(blob);
-                        
-                        await new Promise(resolve => userImg.onload = resolve);
-                        
-                        // 3. Load the SATA Logo
-                        const logoImg = new Image();
-                        logoImg.src = "transparent bg.png";
-                        
-                        // We use a promise to ensure the logo loads before we try to draw it,
-                        // but if it fails (e.g. CORS or missing file), we just download without it.
-                        try {
-                            await new Promise((resolve, reject) => {
-                                logoImg.onload = resolve;
-                                logoImg.onerror = reject;
-                            });
-                            
-                            // 4. Draw the user photo to a temporary canvas
-                            const finalCanvas = document.createElement('canvas');
-                            finalCanvas.width = userImg.width;
-                            finalCanvas.height = userImg.height;
-                            const fCtx = finalCanvas.getContext('2d');
-                            fCtx.drawImage(userImg, 0, 0);
-                            
-                            // 5. Draw the SATA logo in the bottom right corner (watermark)
-                            // Scale logo to be roughly 20% of the image width
-                            const logoScale = (userImg.width * 0.20) / logoImg.width;
-                            const finalLogoW = logoImg.width * logoScale;
-                            const finalLogoH = logoImg.height * logoScale;
-                            
-                            // Calculate position (bottom right with 5% padding)
-                            const paddingX = userImg.width * 0.05;
-                            const paddingY = userImg.height * 0.05;
-                            const logoX = userImg.width - finalLogoW - paddingX;
-                            const logoY = userImg.height - finalLogoH - paddingY;
-                            
-                            // Add a subtle drop shadow to the logo so it pops on all backgrounds
-                            fCtx.shadowColor = "rgba(0,0,0,0.8)";
-                            fCtx.shadowBlur = 10;
-                            fCtx.shadowOffsetX = 4;
-                            fCtx.shadowOffsetY = 4;
-                            
-                            fCtx.drawImage(logoImg, logoX, logoY, finalLogoW, finalLogoH);
-                            
-                            // Reset shadow just in case
-                            fCtx.shadowColor = "transparent";
-                            
-                            // Download the watermarked version
-                            fallbackDownload(finalCanvas.toDataURL('image/jpeg', 0.95));
-
-                        } catch (logoErr) {
-                            // If logo fails to load, fallback to standard download
-                            fallbackDownload(userImg.src);
-                        }
-                        
-                        URL.revokeObjectURL(userImg.src);
+                        fallbackDownload(blobUrl);
+                        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
                         btn.innerHTML = '<i class="fas fa-check"></i> SAVED!';
                     } catch(e) {
                         btn.innerHTML = 'EXPIRED!';
